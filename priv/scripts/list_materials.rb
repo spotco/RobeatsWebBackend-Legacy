@@ -1,0 +1,1 @@
+MaterialDatabase.order("material_id ASC").each { |itr| puts "[%d] = %s" % [itr.material_id, itr.name] }; nil

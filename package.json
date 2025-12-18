@@ -1,0 +1,7 @@
+{
+  "name": "rbxlrhythmweb",
+  "private": true,
+  "dependencies": {
+    "chartjs-plugin-annotation": "^0.5.5"
+  }
+}

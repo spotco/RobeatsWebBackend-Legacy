@@ -1,0 +1,1 @@
+MatchEndEvtPlayer.joins("JOIN players ON match_end_evt_players.player_id = players.id").joins("JOIN song_databases ON match_end_evt_players.song_database_id = song_databases.id").where("players.rbxname = 'LazyMelly'").where("match_end_evt_players.accuracy >= 1.0").select("*, song_databases.songname")

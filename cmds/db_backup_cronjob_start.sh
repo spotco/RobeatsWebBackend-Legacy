@@ -1,0 +1,1 @@
+whenever --load-file config/schedule_db_backup.rb --write-crontab

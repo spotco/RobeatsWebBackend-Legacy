@@ -1,0 +1,18 @@
+<button id="backup" class="btn btn-warning">BACKUP</button>
+<div id="loading">loading...</div>
+
+
+<script>
+$(function(){
+  $("#loading").hide()
+  $("#backup").click(function() {
+    $("#backup").hide()
+    $("#loading").show()
+    $.post("/do_backup").done(function(response){
+      window.open(response.url,"_self")
+      $("#backup").show()
+      $("#loading").hide()
+    })
+  })
+})
+</script>

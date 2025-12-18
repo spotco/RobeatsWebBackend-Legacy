@@ -1,0 +1,45 @@
+<script>
+$(function(){
+	$.get("/stats/redis_info").done(function(response){
+		$("#redisinfo").text(JSON.stringify(response, null, 2))
+	})
+	$("#redis_status_text_button").click(function(){
+		$.get("/stats/do_redis_status_test").done(function(response){
+			$("#redis_status_text_output").text(JSON.stringify(response,null,2))
+		})
+	})
+	$("#db_replication_status_button").click(function(){
+		$.get("/stats/do_db_replication_status_test").done(function(response){
+			$("#db_replication_status_output").text(JSON.stringify(response,null,2))
+		})
+	})
+	$("#db_size_test_button").click(function(){
+		$.get("/stats/do_db_size_test").done(function(response){
+			$("#db_size_test_output").text(JSON.stringify(response,null,2))
+		})
+	})
+}) // end $(function()
+</script>
+
+<div>
+	redisinfo:<br/>
+	<span id="redisinfo"></span>
+	
+	<br/>
+	<br/>
+	<button id="redis_status_text_button">redis status test</button>
+	<br/>
+	<pre id="redis_status_text_output"></pre>
+	
+	<br/>
+	<br/>
+	<button id="db_replication_status_button">db replication test</button>
+	<br/>
+	<pre id="db_replication_status_output"></pre>
+	
+	<br/>
+	<br/>
+	<button id="db_size_test_button">db size test</button>
+	<br/>
+	<pre id="db_size_test_output"></pre>
+</div>

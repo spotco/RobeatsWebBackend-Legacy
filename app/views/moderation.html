@@ -1,0 +1,242 @@
+<script src="js/SPRequest.js"></script>
+<script src="js/liveops_infodb.js"></script>
+<script>
+var _loaded_playerblob
+var _current_day = 0
+var _params = {
+	_info_db: null
+};
+
+var _titles_to_add = []
+
+function get_modified_state() {
+	return {
+		CoinCurrency: Number($("#coin_currency").val()),
+		StarCurrency: Number($("#star_currency").val()),
+		VIPDay: Number($("#vip_day").val()),
+		Banned: $("#banned").prop("checked"),
+		Notes: $("#notes").val(),
+		Warning: $("#warning").val(),
+		TitlesToAdd: _titles_to_add
+	}
+}
+
+function update_modified_display() {
+	if (!_loaded_playerblob) return;
+	var modified_state = get_modified_state()
+	var str = ""
+	Object.keys(modified_state).forEach(function(itr_key) {
+		if (itr_key == "TitlesToAdd") {
+			modified_state["TitlesToAdd"].forEach(function(itr_title_id) {
+				str += String.format("Title:{0} ", _params._info_db.title_id_to_name(itr_title_id))
+			})
+			return
+		}
+		
+		if (modified_state[itr_key] != _loaded_playerblob[itr_key]) {
+			str += String.format(
+				"{0}({1}) ",
+				itr_key,
+				Number.isInteger(modified_state[itr_key]) ? (modified_state[itr_key] - _loaded_playerblob[itr_key]) : modified_state[itr_key]
+			)
+		}
+	})
+	$("#modified").text(str)
+}
+
+var loaded_fn = function(success, text, json){
+	_loaded_playerblob = null
+	if (!success) {
+		$("#load_name").prop("disabled",false)
+		$("#load_id").prop("disabled",false)
+		return $("#display_out").text(text)
+	}
+	_loaded_playerblob = json
+	
+	$.get("/day").done(function(day_response) {
+		_current_day = day_response.Day
+		$("#current_day").text(_current_day)
+		
+		$("#display_out").text(JSON.stringify(json, null, 2));
+		$("#rbxid").val(json.UserId)
+		$("#coin_currency").val(json.CoinCurrency)
+		$("#star_currency").val(json.StarCurrency)
+		$("#vip_day").val(json.VIPDay)
+		$("#banned").prop("checked",json.Banned)
+		$("#notes").val(json.Notes)
+		$("#warning").val(json.Warning)
+		_titles_to_add = []
+		var owned_titles_str = ""
+		json.OwnedTitles.forEach(function(itr) {
+			owned_titles_str += _params._info_db.title_id_to_name(itr.ID) + ","
+		})
+		$(".owned_titles").text(owned_titles_str)
+		
+		update_modified_display()
+		
+		$("#load_name").prop("disabled",false)
+		$("#load_id").prop("disabled",false)
+		$("#save").prop("disabled",false)
+	})
+}
+
+function get_mdb_history(evtid) {
+	$("#history_log").text("Loading...")
+	SPRequest.get_json("/moderation/get_mdb_history", function(success, text, json) {
+		var msg = ""
+		json.forEach(function(itr){
+			msg += itr + "\n"
+		})
+		$("#history_log").text(msg)
+	}, {
+		pw: $("#pw").val(),
+		rbxid: $("#rbxid").val(),
+		evtid: evtid
+	});
+}
+
+function init_ui() {
+	$("#coin_currency").change(function(){ update_modified_display() })
+	$("#star_currency").change(function(){ update_modified_display() })
+	$("#vip_day").change(function(){ update_modified_display() })
+	$("#banned").change(function(){ update_modified_display() })
+	$("#notes").change(function(){ update_modified_display() })
+	$("#warning").change(function(){ update_modified_display() })
+	$("#save").prop("disabled",true)
+	
+	$("#add_100_coins").click(function(){
+		$("#coin_currency").val(Number($("#coin_currency").val()) + 100)
+		update_modified_display()
+	})
+	$("#add_5_stars").click(function(){
+		$("#star_currency").val(Number($("#star_currency").val()) + 5)
+		update_modified_display()
+	})
+	$("#add_vip_month").click(function(){
+		var vip_start_day = Number($("#vip_day").val())
+		if (vip_start_day < _current_day) {
+			vip_start_day = _current_day
+		}
+		$("#vip_day").val(vip_start_day + 30)
+		update_modified_display()
+	})
+	
+	SPRequest.get_json("/moderation/get_log", function(success, text, json) {
+		var msg = ""
+		json.forEach(function(itr){
+			msg = String.format("[{0}] at ({1}) name({2}) rbxid({3}) - Modified({4})\n",
+				itr["IP"],
+				itr["CreatedAt"],
+				itr["RBXName"],
+				itr["RBXID"],
+				itr["Message"]
+			) + msg
+		})
+		$("#modification_log").text(msg)
+	}, { });
+	
+	// $("#load_name").click(function(){
+	// 	$("#load_id").prop("disabled",true)
+	// 	$("#load_name").prop("disabled",true)
+	// 	$("#save").prop("disabled",true)
+	// 	$("#display_out").text("Loading...")
+	// 	SPRequest.get_json("/moderation/get_playerblob", loaded_fn, { pw: $("#pw").val(), rbxname: $("#rbxname").val() })
+	// })
+	$("#load_id").click(function(){
+		$("#load_id").prop("disabled",true)
+		$("#load_name").prop("disabled",true)
+		$("#save").prop("disabled",true)
+		$("#display_out").text("Loading...")
+		SPRequest.get_json("/moderation/get_playerblob", loaded_fn, { pw: $("#pw").val(), rbxid: $("#rbxid").val() })
+	})
+	$("#save").click(function(){
+		if (!_loaded_playerblob || $("#rbxid").val().length == 0) {
+			return $("#display_out").text("Error(1)")
+		}
+		$("#display_out").text("Saving...")
+		$("#save").prop("disabled",true)
+		
+		SPRequest.post_json(
+			"/moderation/apply_change",
+			{
+				pw: $("#pw").val(),
+				rbxid: $("#rbxid").val(),
+				json: JSON.stringify(get_modified_state())
+			},
+			function(success, response_text) {
+				if (success == true) {
+					alert(response_text)
+					$("#load_id").click()
+				} else {
+					$("#display_out").text("save ERROR:"+response_text);
+				}
+			}
+		);
+	})
+	
+	var HIDE_TITLES = {
+		0:true, 5: true, 6:true, 7:true, 8:true, 9:true, 10:true, 11:true, 12:true, 13:true, 14:true, 15:true, 17:true, 18:true, 
+		21:true, 22:true, 24:true, 25:true, 26:true, 27:true, 28:true, 29:true, 30:true, 31: true
+		//23: true //monstercat fan
+	}
+	_params._info_db.get_all_title_ids().forEach(function(itr_id) {
+		if (HIDE_TITLES[itr_id] == true) { return }
+		$(".titles").append($("<option>").val(itr_id).text(_params._info_db.title_id_to_name(itr_id)))
+	})
+	$(".add_title").click(function(){
+		var selected_title_id = Number($(".titles").val())
+		if (_titles_to_add.indexOf(selected_title_id) != -1) { return }
+		_titles_to_add.push(selected_title_id)
+		update_modified_display()
+	})
+	$("#warning_transaction").click(function(){
+		$("#warning").val("Your account has been locked because we have detected a suspicious transaction. Please open a ticket on the discord to appeal.")
+		update_modified_display()
+	})
+	$("#warning_play").click(function(){
+		$("#warning").val("Your account has been locked because we have detected a suspicious play. Please open a ticket on the discord to appeal.")
+		update_modified_display()
+	})
+	
+	$("#trade_history").click(function(){
+		get_mdb_history(3001)
+	})
+	$("#marketplace_history").click(function(){
+		get_mdb_history(1007)
+	})
+}
+	
+$(function(){
+	_params._info_db = InfoDb();
+	_params._info_db.initialize(function(){
+		init_ui();
+	})
+})
+</script>
+<pre id="display_out" style="height:150px;overflow:scroll;"></pre>
+<br/>
+<input type="number" id="rbxid" placeholder="rbxid" />
+<input type="password" id="pw" placeholder="pw" />
+<!--<button id="load_name">Load by Name</button>-->
+<button id="load_id">Load by ID</button>
+<br/><br/>
+<!--<Name: <span id="name"></span>input type="text" id="rbxname" placeholder="rbxname" readonly /><br/>-->
+Modified: <span id="modified"></span><br/>
+Current Day: <span id="current_day"></span><br/>
+<br/>
+coin_currency:<input type="number" id="coin_currency"/><button id="add_100_coins">+100</button><br/>
+star_currency:<input type="number" id="star_currency" /><button id="add_5_stars">+5</button><br/>
+vip_day:<input type="number" id="vip_day" /><button id="add_vip_month">Add Month</button><br/>
+titles:<span class="owned_titles"></span><br/><select class="titles"></select><button class="add_title">Add Title</button><br/><br/>
+warning (visible by the player):
+<button id="warning_transaction">Suspicious Transaction Text</button>
+<button id="warning_play">Suspicious Play Text</button>
+<br/><textarea id="warning" style="width: 100%;height:50px"></textarea><br/>
+<label for="banned">banned:</label><input type="checkbox" id="banned" /><br/>
+notes:<br/><textarea id="notes" style="width: 100%;height:100px"></textarea><br/>
+<button id="save">Save</button><br/>
+<button id="trade_history">Load Trade History</button>
+<button id="marketplace_history">Load Marketplace History</button>
+<pre id="history_log" style="height:500px;overflow:scroll;"></pre><br/><br/>
+moderation log:<br/>
+<pre id="modification_log" style="height:500px;overflow:scroll;"></pre><br/><br/>

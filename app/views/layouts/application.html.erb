@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+  <head>
+	<title><%= @page_title ? @page_title : "Rbxlrhythmweb" %></title>
+	<link rel="stylesheet" href="/jquery-ui.css">
+	<script src="/jquery-3.2.1.min.js"></script>
+	<script src="/jquery-ui.js"></script><!--Used for autocomplete-->
+	<!--<script src="/Chart.js"></script>-->
+	<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+	<meta http-equiv="Pragma" content="no-cache" />
+	<meta http-equiv="Expires" content="0" />
+  </head>
+
+  <body style="padding:0px">
+	<style>
+	#header li {
+		display: inline;
+		margin: 10px;
+	}
+	</style>
+	<div id="header" style="width:95%;">
+		<ul class="nav navbar-nav navbar-right">
+		</ul>
+	</div>
+	<div class="container" style="width:95%">
+		<%= yield %>
+	</div>
+  </body>
+</html>

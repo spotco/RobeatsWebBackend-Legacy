@@ -1,0 +1,1 @@
+MatchEndEvtPlayer.where(:player_id => Player.where(:rbxname => "RoBeatsToken").first.id).where(:song_database_id => SongDatabase.where(:songname => "ArtificialIntelligenceBomb1").first.id)

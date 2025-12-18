@@ -1,0 +1,16 @@
+<script src="js/SPRequest.js"></script>
+<script src="js/liveops_songlist.js"></script>
+<script src="js/liveops_infodb.js"></script>
+
+<script src="perftest/perftest_main.js"></script>
+<script src="perftest/perftest_request_loop.js"></script>
+
+<pre id="display_out" style="height:500px;overflow:scroll;"></pre><br/>
+Max Simul:<input id="max_simul" type="number" value="1"><br/>
+Num Unique Players:<input id="num_unique_players" type="number" value="1"><br/>
+<input type="text" id="pw" style="margin-top:20px;" placeholder="pw" />
+<button id="start">start</button>
+<button id="stop" disabled>stop</button>
+<!--
+Player.where("rbxid < 100 AND rbxid >= 0").destroy_all
+-->

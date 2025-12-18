@@ -1,0 +1,70 @@
+<script src="js/SPRequest.js"></script>
+<script src="js/liveops_infodb.js"></script>
+<script src="js/song_stats_playcount_list.js"></script>
+<script src="js/song_stats_distribution_graph.js"></script>
+<script src="js/song_stats.js"></script>
+
+Timeframe:
+<select id="timeframe">
+  <option value="1">1 Day</option>
+  <option value="7">7 Day</option>
+  <option value="14">14 Day</option>
+</select>
+<br/>
+
+Day Offset:
+<input id="day_offset" value="0" style="width:5em;" type="number">
+
+<!--
+Filter:
+<select id="filter">
+    <option value="none">None</option>
+    <option value="shoprotation">Shop Rotation</option>
+    <option value="normalonly">Normal Only</option>
+    <option value="hardonly">Hard Only</option>
+</select>
+<br/>
+
+Difficulty: 
+<input id="difficulty" value="0" style="width:5em;" type="number">
+<select id="difficulty_mode">
+  <option value="min">min</option>
+  <option value="max">max</option>
+</select><br/>
+
+Name:
+<input id="name_match" value="" style="width:10em;" type="text">
+<span id="name_match_exact">(Exact)</span>
+<br/>
+-->
+
+Limit:
+<input id="limit" value="20" style="width:5em;" type="number">
+<br/>
+
+<button id="update">Update</button>
+<br/>
+
+<div style="width:450px; height:650px; float:left; padding:5px; margin:10px; overflow:scroll;">
+  <table style="padding:10px;" id="playcount_list">
+    <thead>
+      <tr id="playcount_list_header">
+        <th>Song Name</th>
+        <th>Play Count</th>
+        <th>Difficulty</th>
+        <th>On Sale</th>
+      </tr>
+      
+      <tr class="playcount_list_proto">
+        <td class="songtitle">RenaiCirculation1</td>
+        <td class="playcount">0</td>
+        <td class="difficulty">0</td>
+        <td class="onsale">false</td>
+      </tr>
+    </thead>
+  </table>
+</div>
+
+<div style="width:650px; height:450px; float:left;">
+    <canvas id="play_distribution_graph"></canvas>
+</div>

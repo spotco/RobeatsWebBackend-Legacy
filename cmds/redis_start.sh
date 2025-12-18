@@ -1,0 +1,1 @@
+redis-server priv/redis.conf

@@ -1,0 +1,256 @@
+<button id="test_button">
+  Run Tests
+</button>
+
+
+<script>
+$(function(){
+
+  function ASSERT(assertstr,a,b) {
+    if (a != b) {
+      throw "ASSERT FAILED: " + assertstr + " a(" + a +") b(" + b + ")"
+    }
+  }
+
+  function test_post(url,obj,failure,success) {
+    $.ajax({
+      type: "POST",
+      url: url,
+      data: JSON.stringify(obj),
+      dataType: 'json',
+      contentType: 'application/json',
+      complete: function(data) {
+        var responseTextJson = {}
+        try {
+          responseTextJson = JSON.parse(data.responseText)
+        } catch(e){}
+        if (data.status == 200) {
+          success(data.responseText, responseTextJson)
+        } else {
+          failure(data.responseText, responseTextJson)
+        }
+      }
+    });
+  }
+
+  var _current_day = 0
+
+  $("#test_button").click(function() {
+    test_post("/day",{},function(err){ console.log("/day request fail",err); },function(response,response_json){
+      if (!response_json.Day) {
+        console.log("/day INVALID JSON",response)
+        return;
+      }
+      _current_day = response_json.Day
+      TEST_server_start()
+    })
+
+  })
+
+  function TEST_server_start() {
+    var url = "/server_start/start"
+    test_post(url,{}, function(response){
+      console.log(url,"FAILURE",response,response.responseText)
+    }, function(response, response_json){
+      console.log(url,"SUCCESS",response)
+      console.log("start_time:" + response_json.start_time)
+      console.log("spid:" + response_json.spid)
+      TEST_player_stats_login(response_json.spid)
+    })
+  }
+
+  function TEST_player_stats_login(spid) {
+    var url = "/player_stats/login_evt"
+    var rbxid = (+ new Date()) % 103972519
+    test_post(url,{
+      "rbxid": rbxid,
+      "rbxname": ("spotco" + rbxid),
+      "spid": spid
+    }, function(response){
+      console.log(url,"FAILURE",response,response.responseText)
+    }, function(response){
+      console.log(url,"SUCCESS",response)
+
+      var url2 = "/player_stats/get_login_evts"
+      test_post(url2,{
+        "rbxid": rbxid
+      }, function(response){
+        console.log(url2,"FAILURE",response,response.responseText)
+      }, function(response,response_json){
+        console.log(url2,"SUCCESS",response)
+        console.log("login_time:",response_json[0].created_at)
+        console.log("login_evt_count:",response_json.length)
+        TEST_player_sync_blob(spid,rbxid);
+      })
+    })
+  }
+
+  function TEST_player_sync_blob(spid,rbxid) {
+    var url_sync_blob = "/player_stats/sync_blob"
+    var url_get_blob = "/player_stats/get_blob"
+
+    test_post(url_sync_blob,{
+      "spid": spid,
+      "rbxid": rbxid,
+      "blob": JSON.stringify({
+      	"UserId": rbxid,
+      	"TutorialStage": 0,
+      	"SongInventory":[
+      		{"Key":0,"Count":1}
+      	],
+        "LastUpdatedDay":_current_day,
+        "SongShopDayInfo":[
+          {"SaleId": 1002, "Count":1},
+          {"SaleId": 1003, "Count":1},
+        ],
+      	"CoinCurrency":0,
+      	"StarCurrency":0
+      })
+    }, function(response){
+      console.log(url_sync_blob,"FAILURE",response,response.responseText)
+    }, function(response){
+      console.log(url_sync_blob,"SUCCESS",response)
+
+      test_post(url_get_blob,{
+        "spid": spid,
+        "rbxid": rbxid
+      }, function(response){
+        console.log(url_get_blob,"FAILURE",response,response.responseText)
+      }, function(response){
+        console.log(url_get_blob,"SUCCESS",response)
+        TEST_player_sync_blob_overwrite(spid,rbxid)
+      })
+    })
+  }
+
+  function TEST_player_sync_blob_overwrite(spid,rbxid) {
+    var url_sync_blob = "/player_stats/sync_blob"
+    var url_get_blob = "/player_stats/get_blob"
+
+    var tutorial_stage_value = 1
+    var coin_currency_value = 2
+    var star_currency_value = 3
+    var song_inventory_value = [
+      {"Key":1,"Count":5},
+      {"Key":2,"Count":4},
+      {"Key":3,"Count":8},
+    ]
+    var last_song_shop_day_value = _current_day
+    var song_shop_day_info_value = [
+      {"SaleId":1002, "Count":3},
+      {"SaleId":1003, "Count":2}
+    ]
+
+    var get_count_of_saleid = function(list,saleid) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i]["SaleId"] == saleid) {
+          return list[i]["Count"];
+        }
+      }
+      return -1;
+    }
+
+    var song_inventory_value_key_to_count = {}
+    for (var i = 0; i < song_inventory_value.length; i++) {
+      var itr = song_inventory_value[i]
+      song_inventory_value_key_to_count[itr["Key"]] = itr["Count"]
+    }
+
+    test_post(url_sync_blob,{
+      "spid": spid,
+      "rbxid": rbxid,
+      "blob": JSON.stringify({
+      	"UserId": rbxid,
+      	"TutorialStage": tutorial_stage_value,
+      	"SongInventory": song_inventory_value,
+      	"CoinCurrency":coin_currency_value,
+      	"StarCurrency":star_currency_value,
+        "LastUpdatedDay":last_song_shop_day_value,
+        "SongShopDayInfo":song_shop_day_info_value
+      })
+    }, function(response){
+      console.log(url_sync_blob,"FAILURE",response,response.responseText)
+    }, function(response){
+      console.log(url_sync_blob,"SUCCESS",response)
+
+      test_post(url_get_blob,{
+        "spid": spid,
+        "rbxid": rbxid
+      }, function(response){
+        console.log(url_get_blob,"FAILURE",response,response.responseText)
+      }, function(response,response_json){
+        ASSERT("tutorial_stage_value",response_json.TutorialStage,tutorial_stage_value)
+        ASSERT("coin_currency_value",response_json.CoinCurrency,coin_currency_value)
+        ASSERT("star_currency_value",response_json.StarCurrency,star_currency_value)
+        ASSERT("song_inventory_len",response_json.SongInventory.length,song_inventory_value.length)
+
+        for (var i = 0; i < response_json.SongInventory.length; i++) {
+          var itr = response_json.SongInventory[i]
+          ASSERT("SongInventory",itr["Count"],song_inventory_value_key_to_count[itr["Key"]])
+        }
+
+        ASSERT("last_song_shop_day",response_json.LastUpdatedDay,last_song_shop_day_value)
+        for (var i = 0; i < response_json.SongShopDayInfo.length; i++) {
+          var itr = response_json.SongShopDayInfo[i]
+          ASSERT("SongShopDayInfo "+itr["SaleId"],
+            get_count_of_saleid(response_json.SongShopDayInfo,itr["SaleId"]),
+            get_count_of_saleid(song_shop_day_info_value ,itr["SaleId"])
+          )
+        }
+
+        console.log(url_get_blob,"overwrite_test","SUCCESS",response)
+        TEST_match_start(spid, rbxid)
+      })
+    })
+  }
+
+  function TEST_match_start(spid, rbxid) {
+    var url = "/match_stats/start_evt"
+
+    test_post(url,{
+      "songid": 1,
+      "spid": spid,
+      "connections_success": 2,
+      "connections_failure": 1,
+      "players": [
+        {"rbxid":rbxid,"connection_success":true},
+        {"rbxid":0,"connection_success":true},
+        {"rbxid":0,"connection_success":false}
+      ]
+    },function(response){
+      console.log(url,"FAIL",response)
+    },function(response){
+      console.log(url,"SUCCESS",response)
+      TEST_match_end(spid, rbxid)
+    })
+  }
+
+  function TEST_match_end(spid, rbxid) {
+    var url = "/match_stats/end_evt"
+    test_post(url,{
+      "songid": 1,
+      "spid": spid,
+      "players": [
+        {"rbxid":rbxid,"score":12,"rank":3,"perfect_count":1,"great_count":1,"okay_count":1,"miss_count":1},
+        {"rbxid":0,"score":3,"rank":2,"perfect_count":1,"great_count":1,"okay_count":1,"miss_count":1},
+        {"rbxid":0,"score":4,"rank":1,"perfect_count":1,"great_count":1,"okay_count":1,"miss_count":1}
+      ]
+    }, function(response){
+      console.log(url,"FAIL",response)
+    }, function(response){
+      console.log(url,"SUCCESS",response)
+      TEST_server_end(spid)
+    })
+  }
+
+  function TEST_server_end(spid) {
+    var url = "/server_start/end"
+    test_post(url, {"spid":spid}, function(response){
+      console.log(url,"FAIL",response)
+    }, function(response){
+      console.log(url,"SUCCESS",response)
+    })
+  }
+
+})
+</script>

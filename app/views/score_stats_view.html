@@ -1,0 +1,142 @@
+<script src="js/SPRequest.js"></script>
+<script src="js/liveops_infodb.js"></script>
+<script src="js/generate_rank_lua.js"></script>
+
+<script>
+var _params = {
+  _info_db: null,
+	_generate_rank: null
+}
+
+function init_ui() {
+	_params._generate_rank = GenerateRankLua(_params)
+	
+	$("#name").autocomplete({
+			source: _params._info_db.get_all_songnames()
+		}
+	)
+	$("#query").click(function(){
+		var name = $("#name").val()
+		var songkey = _params._info_db.songname_to_songkey(name)
+		if (songkey == -1) {
+			console.error("songname not found", name)
+		}
+		
+		SPRequest.get_json("/scorestats/get_song_stats", function(success, str, data){
+			render_data(data)
+    }, { songid: songkey })
+	})
+}
+
+function format(val) {
+	return (Math.round(val*100)/100).toLocaleString("en-US", {maximumFractionDigits:2});
+}
+
+function calculate_percentile_limit(z_val, mean, stdev) {
+	return Math.floor(mean + z_val * stdev)
+}
+
+function render_data(data) {
+	// { songid: 40, playcount: 9909, geared_mean: 329657, geared_stdev: 160250, geared_max: 1230557, naked_mean: 304701, naked_stdev: 130853, naked_max: 683050 }
+	$("#playcount").text(format(data.playcount))
+	$("#gear_max").text(format(data.geared_max))
+	$("#gear_avg").text(format(data.geared_mean))
+	$("#gear_stdev").text(format(data.geared_stdev))
+	
+	$("#naked_max").text(format(data.naked_max))
+	$("#naked_avg").text(format(data.naked_mean))
+	$("#naked_stdev").text(format(data.naked_stdev))
+	
+	var avg_gearmult = data.geared_mean / data.naked_mean
+	$("#avg_gearmult").text(format(avg_gearmult))
+	$("#gearmult_stdev").text(format(
+		((avg_gearmult - 1) * data.geared_mean) / data.geared_stdev
+	))
+	
+	$("#max_gearmult").text(format(data.geared_max / data.naked_max))
+	$("#max_stdev_plus").text(format((data.geared_max - data.geared_mean) / data.geared_stdev))
+	
+	$("#nakedmax_stdevs_gearmean").text(format((data.naked_max - data.geared_mean) / data.geared_stdev))
+	
+	$("#geared_pctl25").text(format(calculate_percentile_limit(-0.675, data.geared_mean, data.geared_stdev)))
+	$("#geared_pctl50").text(format(calculate_percentile_limit(0, data.geared_mean, data.geared_stdev)))
+	$("#geared_pctl75").text(format(calculate_percentile_limit(0.675, data.geared_mean, data.geared_stdev)))
+	$("#geared_pctl90").text(format(calculate_percentile_limit(1.282, data.geared_mean, data.geared_stdev)))
+	$("#geared_pctl95").text(format(calculate_percentile_limit(1.645, data.geared_mean, data.geared_stdev)))
+	$("#geared_pctl99").text(format(calculate_percentile_limit(2.326, data.geared_mean, data.geared_stdev)))
+	
+	$("#maxplayer_profile_link").attr("href","https://www.roblox.com/users/" + data.player_max_rbxid + "/profile")
+	$("#maxplayer_profile_link").text(data.player_max_rbxid)
+	
+	var play_data = JSON.parse(data.player_max_play)
+	var gear_data = JSON.parse(data.player_max_gear)
+	
+	$("#maxplayer_gearmult").text(data.player_max_score / play_data.naked_score)
+	
+	$("#maxplayer_name").text(data.player_max_name)
+	$("#maxplayer_score").text(data.player_max_score)
+	$("#maxplayer_gear").text(JSON.stringify(gear_data, null, 2))
+	$("#maxplayer_play").text(JSON.stringify(play_data, null, 2))
+}
+
+$(function(){
+	_params._info_db = InfoDb();
+  _params._info_db.initialize(function(){
+    init_ui();
+  })
+})
+
+</script>
+
+Name:
+<input id="name" value="" style="width:10em;" type="text">
+<br/>
+<button id="query">query</button>
+<!--
+<br/><br/>
+Playcount: <span id="playcount">0</span><br/>
+<br/>
+(Gear)max: <span id="gear_max">0</span><br/>
+(Gear)avg: <span id="gear_avg">0</span><br/>
+(Gear)stdev: <span id="gear_stdev">0</span><br/>
+<br/>
+(Naked)max: <span id="naked_max">0</span><br/>
+(Naked)avg: <span id="naked_avg">0</span><br/>
+(Naked)stdev: <span id="naked_stdev">0</span><br/>
+<br/>
+Avg Gearmult: <span id="avg_gearmult">0</span><br/>
+Gearmult Stdev: <span id="gearmult_stdev"></span><br/>
+Max Gearmult: <span id="max_gearmult">0</span><br/>
+<br/>
+Max Stdev+ from Gearmean: <span id="max_stdev_plus">0</span><br/>
+NakedMax Stdev+ from Gearmean: <span id="nakedmax_stdevs_gearmean">0</span><br/>
+<br/>
+Geared 25% Percentile: <span id="geared_pctl25">0</span><br/>
+Geared 50% Percentile: <span id="geared_pctl50">0</span><br/>
+Geared 75% Percentile: <span id="geared_pctl75">0</span><br/>
+Geared 90% Percentile: <span id="geared_pctl90">0</span><br/>
+Geared 95% Percentile: <span id="geared_pctl95">0</span><br/>
+Geared 99% Percentile: <span id="geared_pctl99">0</span><br/>
+-->
+<br/>
+<br/>
+PlayerSongStat Rank1 Player: <span id="maxplayer_name"></span><br/>
+Profile: <a id="maxplayer_profile_link" target="_blank" href=""></a><br/>
+PlayerSongStat Rank1 Score: <span id="maxplayer_score"></span><br/>
+PlayerSongStat Rank1 GearMult: <span id="maxplayer_gearmult"></span><br/>
+PlayerSongStat Rank1 Play: <pre id="maxplayer_play"></pre><br/>
+PlayerSongStat Rank1 Gear: <pre id="maxplayer_gear"></pre><br/>
+<br/>
+<!--
+<hr/>
+<br/>
+<button id="generate_rank_lua">Generate Rank Lua</button><br/>
+<textarea id="generate_rank_lua_out" style="width:600px;height:200px" readonly=""></textarea><br/>
+<textarea id="generate_rank_stats_out" style="width:600px;height:200px" readonly=""></textarea><br/>
+<div style="width:800px;height:400px;">
+    <canvas id="playcount_to_variation"></canvas>
+</div>
+<div style="width:800px;height:400px;">
+    <canvas id="difficulty_to_variation"></canvas>
+</div>
+-->

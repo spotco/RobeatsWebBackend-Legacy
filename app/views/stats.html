@@ -1,0 +1,293 @@
+
+<script src="Chart.js"></script>
+
+<script>
+
+var COLORS;
+COLORS = {
+	red: 'rgb(255, 99, 132)',
+	orange: 'rgb(255, 159, 64)',
+	yellow: 'rgb(255, 205, 86)',
+	green: 'rgb(75, 192, 192)',
+	blue: 'rgb(54, 162, 235)',
+	purple: 'rgb(153, 102, 255)',
+	grey: 'rgb(201, 203, 207)',
+	__index: {},
+	index: function(i) {
+		if (COLORS.__index[i] == undefined) {
+			COLORS.__index[i] = "rgb({0},{1},{2})"
+				.replace("{0}",Math.floor(Math.random()*255))
+				.replace("{1}",Math.floor(Math.random()*255))
+				.replace("{2}",Math.floor(Math.random()*255))
+		}
+		return COLORS.__index[i]
+	}
+};
+
+var _ctx = null;
+
+var _line_dataset = [{
+	label: "Dates",
+	data: [],
+	borderColor: COLORS.red,
+ 	fill: false
+}]
+
+var _graph_data = {
+	type: 'line',
+	data: {
+		labels: [],
+		datasets: _line_dataset
+	}
+}
+
+$(function(){
+	_ctx = document.getElementById("canvas").getContext("2d")
+	_chart = new Chart(_ctx, _graph_data)
+
+	function bind_button(id, fn) {
+		var obj = $("#"+id)
+		obj.text(id)
+		obj.click(function(){ fn(); })
+	}
+
+	bind_button("player_logins",function() {
+		_chart.destroy()
+
+		$.get("stats/player_logins").done(function(response) {
+			var labels = []
+			var data = []
+			for (var i = 0; i < response.length; i++) {
+				var itr = response[i]
+				labels.push(itr.day)
+				data.push(itr.count)
+			}
+
+			_chart = new Chart(_ctx, { type: 'line', data: { labels: labels, datasets: [{
+				label: "Player Logins",
+				data: data,
+				borderColor: COLORS.index(0),
+			 	fill: false
+			}] }})
+		})
+	})
+
+	bind_button("new_users",function() {
+		_chart.destroy()
+
+		$.get("stats/new_users").done(function(response) {
+			var labels = []
+			var data = []
+			for (var i = 0; i < response.length; i++) {
+				var itr = response[i]
+				labels.push(itr.day)
+				data.push(itr.count)
+			}
+
+			_chart = new Chart(_ctx, { type: 'line', data: { labels: labels, datasets: [{
+				label: "New Users",
+				data: data,
+				borderColor: COLORS.index(0),
+			 	fill: false
+			}] }})
+		})
+	})
+
+	bind_button("matches_started",function() {
+		_chart.destroy()
+
+		$.get("stats/matches_started").done(function(response) {
+			var labels = []
+			var data = []
+			for (var i = 0; i < response.length; i++) {
+				var itr = response[i]
+				labels.push(itr.day)
+				data.push(itr.count)
+			}
+
+			_chart = new Chart(_ctx, { type: 'line', data: { labels: labels, datasets: [{
+				label: "Matches Started",
+				data: data,
+				borderColor: COLORS.index(0),
+			 	fill: false
+			}] }})
+		})
+	})
+
+	bind_button("multiplayer_pct",function() {
+		_chart.destroy()
+
+		$.get("stats/multiplayer_pct").done(function(response) {
+			var playerct_to_data = { players_1:[], players_2:[], players_3:[], players_4:[] }
+			var labels = []
+			for (var i_response = 0; i_response < response.length; i_response++) {
+				var day_data = response[i_response]
+				labels.push(day_data.day)
+				playerct_to_data.players_1.push(day_data.players_1)
+				playerct_to_data.players_2.push(day_data.players_2)
+				playerct_to_data.players_3.push(day_data.players_3)
+				playerct_to_data.players_4.push(day_data.players_4)
+			}
+
+			var dataset = []
+			Object.keys(playerct_to_data).forEach(function(playerct,i){
+				dataset.push({
+					label: playerct,
+					data: playerct_to_data[playerct],
+					backgroundColor: COLORS.index(i),
+					fill: false
+				})
+			})
+
+			_chart = new Chart(_ctx, { type: 'bar', data: { labels: labels, datasets: dataset },
+				options: { scales: { xAxes: [{stacked: true}], yAxes: [{ stacked: true }] } }
+ 			})
+		})
+	})
+	
+	bind_button("leavers_avg",function() {
+		_chart.destroy()
+
+		$.get("stats/leavers_avg").done(function(response) {
+			var labels = []
+			var ct_to_data = { p1:[], p2:[], p3:[] }
+			for (var i = 0; i < response.length; i++) {
+				var itr=  response[i]
+				labels.push(itr.day)
+				ct_to_data.p1.push(itr.p1_leave_pct)
+				ct_to_data.p2.push(itr.p2_leave_pct)
+				ct_to_data.p3.push(itr.p3_leave_pct)
+			}
+			
+			var dataset = []
+			Object.keys(ct_to_data).forEach(function(playerct,i){
+				dataset.push({
+					label: playerct,
+					data: ct_to_data[playerct],
+					backgroundColor: COLORS.index(i),
+					fill: false
+				})
+			})
+			
+			new Chart(_ctx, {
+					type: 'line',
+					data: {
+							labels: labels,
+							datasets: dataset
+					}
+			})
+		})
+	})
+
+	bind_button("currency_purchase",function() {
+		_chart.destroy()
+		$.get("stats/currency_purchase").done(function(response){
+			var playerct_to_data = { star1:[],star2:[],star3:[],coin1:[],coin2:[],coin3:[],starterpack:[] }
+			var labels = []
+			for (var i_response = 0; i_response < response.length; i_response++) {
+				var day_data = response[i_response]
+				labels.push(day_data.day)
+				playerct_to_data.star1.push(day_data.star1)
+				playerct_to_data.star2.push(day_data.star2)
+				playerct_to_data.star3.push(day_data.star3)
+				playerct_to_data.coin1.push(day_data.coin1)
+				playerct_to_data.coin2.push(day_data.coin2)
+				playerct_to_data.coin3.push(day_data.coin3)
+				playerct_to_data.starterpack.push(day_data.starterpack)
+			}
+
+			var dataset = []
+			Object.keys(playerct_to_data).forEach(function(playerct,i){
+				dataset.push({
+					label: playerct,
+					data: playerct_to_data[playerct],
+					backgroundColor: COLORS.index(i),
+					fill: false
+				})
+			})
+
+			_chart = new Chart(_ctx, { type: 'bar', data: { labels: labels, datasets: dataset },
+				options: { scales: { xAxes: [{stacked: true}], yAxes: [{ stacked: true }] } }
+ 			})
+		})
+	})
+
+	bind_button("shop_sales",function() {
+		_chart.destroy()
+		$.get("stats/shop_sales").done(function(response){
+			var playerct_to_data = { }
+			var labels = []
+			for (var i_response = 0; i_response < response.length; i_response++) {
+				var day_data = response[i_response]
+				labels.push(day_data.day)
+				Object.keys(day_data).forEach(function(key,value){
+					if (key != "day") {
+						if (playerct_to_data[key] == null) {
+							playerct_to_data[key] = [];
+						}
+					}
+				})
+			}
+
+			console.log(labels)
+
+			for (var i_response = 0; i_response < response.length; i_response++) {
+				var day_data = response[i_response]
+
+				Object.keys(playerct_to_data).forEach(function(key,value){
+					playerct_to_data[key].push(day_data[key])
+				})
+			}
+
+			var dataset = []
+			Object.keys(playerct_to_data).forEach(function(playerct,i){
+				dataset.push({
+					label: playerct,
+					data: playerct_to_data[playerct],
+					backgroundColor: COLORS.index(i),
+					fill: false
+				})
+			})
+
+			_chart = new Chart(_ctx, { type: 'bar', data: { labels: labels, datasets: dataset },
+				options: { scales: { xAxes: [{stacked: true}], yAxes: [{ stacked: true }] } }
+ 			})
+		})
+	})
+
+	bind_button("shop_sales_spent",function() {
+		_chart.destroy()
+
+		$.get("stats/shop_sales_spent").done(function(response) {
+			var labels = []
+			var data = []
+			for (var i = 0; i < response.length; i++) {
+				var itr = response[i]
+				labels.push(itr.day)
+				data.push(itr.coins)
+			}
+
+			_chart = new Chart(_ctx, { type: 'line', data: { labels: labels, datasets: [{
+				data: data,
+				borderColor: COLORS.index(0),
+			 	fill: false
+			}] }})
+		})
+	})
+
+}) // end $(function()
+
+</script>
+
+<button id="player_logins"></button>
+<button id="new_users"></button>
+<button id="matches_started"></button>
+<button id="multiplayer_pct"></button>
+<button id="leavers_avg"></button>
+<button id="currency_purchase"></button>
+<button id="shop_sales"></button>
+<button id="shop_sales_spent"></button>
+
+<div style="height:100vh;">
+    <canvas id="canvas"></canvas>
+</div>

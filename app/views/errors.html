@@ -1,0 +1,105 @@
+
+<script src="js/SPRequest.js"></script>
+
+<style>
+#list div {
+    white-space: pre;
+}
+</style>
+<script>
+
+$(function(){
+  $("#server_errors").click(function(){
+		SPRequest.get_json("/errorreport/get_server_errors", function(success, str, data){
+			if (!success) {
+				error(str)
+			}
+			make_error_display(data)
+		}, { pw: $("#pw").val() })
+  })
+  $("#client_errors").click(function(){
+		SPRequest.get_json("/errorreport/get_client_errors", function(success, str, data){
+			if (!success) {
+				error(str)
+			}
+			make_error_display(data)
+		}, { pw: $("#pw").val() })
+  })
+  $("#clear").click(function(){
+		SPRequest.get_json("/errorreport/clear", function(success, str, data){
+			if (!success) {
+				error(str)
+			}
+			$("#list").text(str)
+		}, { pw: $("#pw").val() })
+  })
+	$("#web_errors").click(function(){
+		SPRequest.get_json("/errorreport/get_web_errors", function(success, str, data){
+			if (!success) {
+				error(str)
+			}
+			make_web_error_display(data)
+		}, { pw: $("#pw").val() })
+	})
+	$("#clear_web_errors").click(function(){
+		SPRequest.get_json("/errorreport/clear_web_errors", function(success, str, data){
+			if (!success) {
+				error(str)
+			}
+			$("#list").text(str)
+		}, { pw: $("#pw").val() })
+	})
+})
+
+function error(str) {
+	$("#list").empty()
+	$("#list").append($("<pre>").text(str))
+	throw str
+}
+
+function make_web_error_display(json) {
+	$("#list").empty()
+  var ct = 0;
+  Object.keys(json).forEach(function(hash){
+    var obj = json[hash]
+    var li = $("<li>")
+    li.append($("<h3>").text(obj.message))
+		li.append($("<div>").text("Count:"+obj.count))
+		li.append($("<div>").text("Count:"+obj.params))
+    li.append($("<pre>").text(obj.backtrace.join("\n")))
+    $("#list").append(li)
+    ct++;
+  })
+  if (ct == 0) {
+    $("#list").text("no errors")
+  }
+}
+
+function make_error_display(json) {
+  $("#list").empty()
+  var ct = 0;
+  Object.keys(json).forEach(function(hash){
+    var obj = json[hash]
+    var li = $("<li>")
+    li.append($("<h3>").text(obj.error))
+    li.append($("<div>").text(obj.stack))
+    $("#list").append(li)
+    ct++;
+  })
+  if (ct == 0) {
+    $("#list").text("no errors")
+  }
+}
+</script>
+<input type="password" id="pw" style="margin-top:20px;" placeholder="pw" />
+<br/>
+<button id="client_errors">client_errors</button>
+<button id="server_errors">server_errors</button>
+<button id="web_errors">web_errors</button>
+<br/>
+<br/>
+<button id="clear">clear</button>
+<button id="clear_web_errors">clear_web_errors</button>
+<br/>
+<ul id="list">
+</ul>

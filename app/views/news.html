@@ -1,0 +1,77 @@
+
+<script>
+
+function post(url,obj,failure,success) {
+	$.ajax({
+		type: "POST",
+		url: url,
+		data: JSON.stringify(obj),
+		dataType: 'json',
+		contentType: 'application/json',
+		complete: function(data) {
+			var responseTextJson = {}
+			try {
+				responseTextJson = JSON.parse(data.responseText)
+			} catch(e){}
+			if (data.status == 200) {
+				success(data.responseText, responseTextJson)
+			} else {
+				failure(data.responseText, responseTextJson)
+			}
+		}
+	});
+}
+
+$(function(){
+	$.get("/news/get").done(function(response) {
+    $("#currentday").text(response.Day);
+    $("#currentnews").val(JSON.stringify(response.News, null, 2));
+		
+		console.log("latest news",response.News)
+
+		$("#submit").click(function() {
+			var input_json = {}
+			try {
+				input_json = $("#inputsection").val()
+				JSON.parse(input_json)
+			} catch (e) {
+				console.error("INVALID JSON",e)
+				return;
+			}
+
+			post("/news/write", { pw: $("#password").val(), json: input_json  }, function(response_text) {
+				console.error("/news/write ERROR:",response_text);
+			}, function(response_text) {
+				console.log("/news/write SUCCESS:",response_text)
+				$.get("/news/get").done(function(response) {
+					$("#currentday").text(response.Day);
+			    $("#currentnews").val(JSON.stringify(response.News, null, 2));
+				})
+			});
+
+		}); // -- end #submit.click
+	}); // -- end /news/get init
+})
+
+
+</script>
+<span id="currentday"></span>
+<br/>
+<textarea id="currentnews" style="width:750px;height:250px;" readonly>
+</textarea>
+<br/>
+<br/>
+
+<input type="text" id="password" /><br/>
+<textarea id="inputsection" style="width:750px;height:250px;">
+[
+		{
+			"HeadText": "",
+			"SubText": "",
+			"ImageAssetId": ""
+		}
+]
+</textarea>
+<br/>
+<br/>
+<button id="submit" class="btn btn-success">SUBMIT</button>

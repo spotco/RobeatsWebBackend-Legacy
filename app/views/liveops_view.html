@@ -1,0 +1,444 @@
+<script src="js/js_util.js"></script>
+<script src="js/SPRequest.js"></script>
+<script src="js/liveops_songlist.js"></script>
+<script src="js/liveops_infodb.js"></script>
+<script src="js/liveops_gearlist.js"></script>
+<script src="js/liveops_news.js"></script>
+<script src="js/generate_missions_v2.js"></script>
+<script src="js/liveops_dailymission.js"></script>
+<script src="js/liveops_weeklyleaderboards.js"></script>
+<script src="js/liveops_weeklymissions.js"></script>
+<script src="js/liveops_dancelist.js"></script>
+<script src="js/liveops_challengepass.js"></script>
+<script src="js/liveops_dayevent.js"></script>
+<script>
+var _params = {
+	_info_db: null,
+	_current_day: 0,
+	_current_week: 0,
+	_current_month: 0,
+	_selected_day: 0,
+	_selected_week: 0,
+	_selected_month: 0,
+	_seconds_to_next_day: 0,
+
+	_songlist: null,
+	_gearlist: null,
+	_dancelist: null,
+	_news: null,
+	_dailymissionlist: null,
+	_weeklyleaderboardlist: null,
+	_weeklymissionlist: null,
+	_challengepasslist: null,
+	_dayeventlist: null,
+
+	pw: function() { return $("#pw").val() },
+	clearout: function() { $("#display_out").text("") },
+	out: function(str) {
+		var textarea = $("#display_out");
+		textarea.scrollTop(textarea[0].scrollHeight);
+		textarea.text($("#display_out").text() + "\n" + str) 
+	},
+	options: {
+		SetRewards: false,
+		CalcScoreMissions: false,
+		GuardWeeklyLeaderboards: true,
+		GuardArtistDayEvent: true,
+		WeeklyLeaderboardsRandomCheckLastWeekArtistEvent: true,
+		MissionGenIncludeArtistEvent: true,
+	}
+};
+
+function init_ui() {
+	_params._songlist = SongList(_params)
+	_params._songlist.initialize()
+
+	_params._gearlist = GearList(_params)
+	_params._gearlist.initialize()
+	
+	_params._dancelist = DanceList(_params)
+	_params._dancelist.initialize()
+
+	_params._news = NewsDisplay(_params)
+	_params._news.initialize()
+	
+	_params._dailymissionlist = DailyMissionList(_params)
+	_params._dailymissionlist.initialize()
+
+	_params._weeklyleaderboardlist = WeeklyLeaderboardList(_params)
+	_params._weeklyleaderboardlist.initialize()
+	
+	_params._weeklymissionlist = WeeklyMissionList(_params)
+	_params._weeklymissionlist.initialize()
+	
+	_params._challengepasslist = ChallengePassList(_params)
+	_params._challengepasslist.initialize()
+	
+	_params._dayeventlist = DayEventList(_params)
+	_params._dayeventlist.initialize()
+
+	_params._selected_day = _params._current_day;
+	_params._selected_week = _params._current_week;
+	refresh_ui();
+	$("#next_day").click(function(){
+		_params._selected_day++;
+		refresh_ui();
+	})
+	$("#prev_day").click(function(){
+		_params._selected_day--;
+		refresh_ui();
+	})
+	$("#refresh").click(function(){
+		_params.clearout()
+		refresh_ui();
+	})
+	$("#save_day").click(function(){
+		_params.clearout()
+		_params._songlist.save();
+		_params._gearlist.save();
+		_params._dailymissionlist.save();
+		_params._dancelist.save();
+		_params._dayeventlist.save();
+	})
+	$("#save_week").click(function(){
+		_params.clearout()
+		_params._weeklyleaderboardlist.save();
+		_params._weeklymissionlist.save();
+	})
+	$("#save_month").click(function(){
+		_params.clearout()
+		_params._challengepasslist.save();
+	})
+	$("#random_generate_day").click(function(){
+		_params.clearout()
+		_params._songlist.random_generate()
+		_params._gearlist.random_generate()
+		_params._dailymissionlist.random_generate()
+		_params._dancelist.random_generate()
+	})
+	$("#random_generate_week").click(function(){
+		_params._weeklyleaderboardlist.random_generate();
+		_params._weeklymissionlist.random_generate();
+	})
+
+	_params.out("initialized")
+}
+
+function refresh_ui() {
+	SPRequest.get_json("/day_info?dayid="+_params._selected_day, function(success, text, json) {
+		var dayid = _params._selected_day;
+		var day = json.Day;
+		var month = json.Month;
+		var year = json.Year;
+		var daysahead = json.DaysAhead;
+		var weekid = json.WeekID;
+		var dayofweek = json.DayOfWeek+1;
+		var monthid = json.MonthID;
+		var dayofmonth = json.DayOfMonth+1;
+		var daysinmonth = json.DaysInMonth+1;
+		var data_updated_time_str = new Date(json.DataUpdatedTime * 1e3).toISOString()
+		
+		_params._selected_week = weekid
+		_params._selected_month = monthid
+
+		$("#day_display").text(`selected_day:${dayid} week:${weekid}[${dayofweek}/7] month:${monthid}[${dayofmonth}/${daysinmonth}] (${month}/${day}/${year}) DataUpdated:${data_updated_time_str}`);
+		
+		_params._songlist.refresh_ui();
+		_params._gearlist.refresh_ui();
+		_params._news.refresh_ui();
+		_params._dailymissionlist.refresh_ui();
+		_params._weeklyleaderboardlist.refresh_ui();
+		_params._weeklymissionlist.refresh_ui();
+		_params._dancelist.refresh_ui();
+		_params._challengepasslist.refresh_ui();
+		_params._dayeventlist.refresh_ui();
+	})
+}
+
+$(function(){
+	_params.out("starting...")
+	$.get("/day").done(function(response) {
+		_params._current_day = parseInt(response.Day)
+		_params._current_week = parseInt(response.Week)
+		_params._current_month = parseInt(response.Month)
+		_params._seconds_to_next_day = parseInt(response.SecondsToNextDay)
+		$("#current_day_display").text(`current_day:${_params._current_day} current_week:${_params._current_week} current_month:${_params._current_month} seconds_to_next_day:${_params._seconds_to_next_day}`)
+		_params._info_db = InfoDb();
+		_params._info_db.initialize(function(){
+			init_ui();
+		})
+	})
+})
+</script>
+<pre id="display_out" style="height:300px;overflow:scroll;"></pre>
+<div id="current_day_display">CURRENT_DAY:0</div>
+<button id="refresh">REFRESH</button>
+<button id="random_generate_day">Random Generate Day</button>
+<button id="random_generate_week">Random Generate Week</button>
+<br/>
+<input type="password" id="pw" style="margin-top:20px;" placeholder="pw" />
+<button id="save_day">Save Day</button>
+<button id="save_week">Save Week</button>
+<button id="save_month">Save Month</button>
+<br/><br/>
+<button id="prev_day">Prev Day</button>
+<button id="next_day">Next Day</button>
+<br/>
+<div id="day_display">DAY: 0</div>
+<hr/>
+
+<style>
+.display_section {
+	width:350px;
+	height:625px;
+	float: left;
+	margin: 10px;
+	overflow-wrap: break-word;
+	display: inline-table;
+}
+.display_list {
+	padding-left: 20px;
+	height:520px;
+	resize: vertical;
+	overflow: auto;
+	border: 1px solid black;
+}
+.display_list_element {
+	margin-bottom: 15px;
+}
+</style>
+
+<div id="song_sales_section" class="display_section">
+	song_shop(day_<span class="dayfrom"></span>)
+	<select class="sort_mode">
+		<option value="saleid">saleid</option>
+		<option value="name">name</option>
+		<option value="difficulty">difficulty</option>
+	</select>
+	<button class="set_songpack">set songpack</button>
+	<button class="add_hardmode">add hardmode</button>
+	<button class="save">save</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Saleid: <span class="saleid">0</span><br/>
+			Song Name:<input class="songname" type="text" value="" style="width:15em;"/> (SongKey: <span class="songkey">0</span>, Difficulty: <span class="difficulty">1</span>)<br/>
+			Price:<input class="price" type="number" value="20" style="width:5em;"/>
+			<select class="pricetype">
+				<option value="0">coins</option>
+				<option value="1">stars</option>
+			</select><br/>
+			Song Pack: <input class="songpackname" type="text" value="" style="width:20em;"/><span class="salecombokey_display"></span><br/>
+		</li>
+	</ul>
+</div>
+
+<div id="daily_mission_section" class="display_section">
+	daily_mission(day_<span class="dayfrom"></span>) duplicates(<span class="duplicates">false</span>) notforsale(<span class="notforsale">false</span>) <br/>
+	<button class="add_element">Add Mission</button> <button class="random_generate">Random Generate</button>
+	<select class="sort_mode">
+		<option value="-1">All</option>
+		<option value="0">Beginner</option>
+		<option value="1">Novice</option>
+		<option value="2">Amateur</option>
+		<option value="3">Pro</option>
+		<option value="4">Star</option>
+	</select>
+	<button class="save">save</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Missionid: <span class="missionid">0</span><br/>
+			Type:
+			<select class="missiontype">
+				<option value="0">CompleteMatch</option>
+				<option value="1">WinMatch</option>
+				<!--Filled in liveops_dailymission.js-->
+			</select><br/>
+			Difficulty:
+			<select class="missiondifficulty">
+				<option value="0">Beginner</option>
+				<option value="1">Novice</option>
+				<!--Filled in liveops_dailymission.js-->
+			</select><br/>
+			Song Name:<input class="songname" type="text" value="" style="width:15em;"/> 
+			(SongKey: <span class="songkey">0</span>, Difficulty: <span class="songdifficulty">1</span>)<br/>
+			Count:<input class="count" type="number" value="20" style="width:5em;"/><br/>
+			PlayersRequired:<input class="playersrequired" type="number" value="1" style="width:5em;"/><br/>
+			RewardType:
+			<select class="rewardtype">
+				<option value="0">Coins</option>
+				<option value="1">Stars</option>
+				<!--Filled in liveops_dailymission.js-->
+			</select><br/>
+			RewardAmount:<input class="rewardamount" type="number" value="1" style="width:5em;"/><br/>
+		</li>
+	</ul>
+</div>
+
+<div id="gear_sales_section" class="display_section">
+	gear_shop(day_<span class="dayfrom"></span>) <button class="add_element">Add Sale</button> <button class="random_generate">Random Generate</button>
+	<select class="sort_mode">
+		<option value="saleid">saleid</option>
+		<option value="name">name</option>
+		<option value="tier">tier</option>
+	</select>
+	<button class="save">save</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Saleid: <span class="saleid">0</span><br/>
+			Gear Name:<input class="equipmentname" type="text" value="" style="width:15em;"/>
+			(EquipmentID:<span class="equipmentid"></span> Tier:<span class="tier">0</span> Slot:<span class="slot"></span>)<br/>
+			Price:<input class="price" type="number" value="20" style="width:5em;"/>
+			<select class="pricetype">
+				<option value="0">coins</option>
+				<option value="1">stars</option>
+			</select><br/>
+			MaterialID:<input class="material_id" type="number" value="-1" style="width:5em;"/><br/>
+			<span class="material_info"></span>
+			<button class="remove_element">remove</button>
+		</li>
+	</ul>
+</div>
+
+<div id="dance_sales_section" class="display_section">
+	dance_shop(day_<span class="dayfrom"></span>)
+	<button class="save">save</button>
+	<button class="random_generate">random_generate</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Saleid: <span class="saleid">0</span><br/>
+			Dance Name:<input class="dancename" type="text" value="" style="width:15em;"/>
+			(DanceID:<span class="danceid"></span> Rarity:<span class="rarity">0</span>)<br/>
+			Price:<input class="price" type="number" value="20" style="width:5em;"/>
+			<select class="pricetype">
+				<option value="0">coins</option>
+				<option value="1">stars</option>
+			</select><br/>
+		</li>
+	</ul>
+</div>
+
+<div id="day_events_section" class="display_section">
+	day_events(day_<span class="dayfrom"></span>)
+	<button class="save">save</button><br/>
+	<button class="add">add</button>
+	<select class="addeventtype">
+	</select><br/>
+	<ul class="display_list">
+		<li class="display_list_element">
+			EventId: <span class="eventid">0</span><br/>
+			Param1:<input class="param1" type="number" value="0" style="width:5em;"/> <span class="eventtype">Type:</span><br/>
+			Param2:<input class="param2" type="number" value="0" style="width:5em;"/><br/>
+			Param3:<input class="param3" type="number" value="0" style="width:5em;"/><br/>
+			Msg:<input class="msg" type="text" value="" style="width:5em;"/><br/>
+			<button class="remove">remove</button>
+		</li>
+	</ul>
+</div>
+
+<div id="news_section" class="display_section">
+	news (day_<span class="dayfrom">0</span>)
+	<button class="save">save</button><br/>
+	<textarea class="newsjson" style="width:340px;height:500px;margin-top:16px;resize:vertical;"></textarea>
+</div>
+
+<div id="weekly_leaderboard_section" class="display_section">
+	weekly leaderboard(week_<span class="week"></span>)
+	<button class="random_generate">random_generate</button>
+	<button class="save">save</button>
+	<span class="missing_colors"></span>
+	<ul class="display_list">
+		<li class="display_list_element">
+			LeaderboardID: <span class="leaderboardid">0</span>
+			Week: <span class="itrweek">0</span><br/>
+			Song Name:<input class="songname" type="text" value="" style="width:15em;"/><br/> (SongKey: <span class="songkey">0</span>, Difficulty: <span class="difficulty">1</span>)<br/>
+			Colors:<span class="colors"></span><br/>
+			Price:<input class="price" type="number" value="20" style="width:5em;"/>
+			<select class="pricetype">
+				<option value="0">coins</option>
+				<option value="1">stars</option>
+			</select>
+		</li>
+	</ul>
+</div>
+
+<div id="weekly_mission_section" class="display_section">
+	weekly_mission(week_<span class="week"></span>) <br/>
+	<button class="random_generate">Random Generate</button>
+	<button class="calc_scores">Calc Scores</button>
+	<button class="save">save</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Missionid: <span class="missionid">0</span><br/>
+			Type:
+			<select class="missiontype">
+				<option value="4">Cheer</option>
+				<option value="5">NoteMachine</option>
+				<option value="6">StarMachine</option>
+				<option value="7">UpgradeGear</option>
+				<option value="8">PointTotal</option>
+				<option value="9">CombineSong</option>
+				<!--Filled in liveops_weeklymission.js-->
+			</select><br/>
+			Difficulty:
+			<select class="missiondifficulty">
+				<option value="0">Beginner</option>
+				<option value="1">Novice</option>
+				<option value="2">Amateur</option>
+				<option value="3">Pro</option>
+				<option value="4">Star</option>
+				<!--Filled in liveops_weeklymission.js-->
+			</select><br/>
+			Song Name:<input class="songname" type="text" value="" style="width:15em;"/> 
+			(SongKey: <span class="songkey">0</span>, Difficulty: <span class="songdifficulty">1</span>)<br/>
+			Count:<input class="count" type="number" value="20" style="width:15em;"/><br/>
+			RewardType:
+			<select class="rewardtype">
+				<option value="0">Coins</option>
+				<option value="1">Stars</option>
+				<option value="2">Gems</option>
+				<option value="3">Tokens</option>
+				<option value="4">Special(RobeatsToken)</option>
+				<option value="5">UseRewardDescInfo</option>
+				<!--Filled in liveops_weeklymission.js-->
+			</select><br/>
+			RewardAmount:<input class="rewardamount" type="number" value="1" style="width:5em;"/><br/>
+		</li>
+	</ul>
+</div>
+
+<div id="challenge_pass_section" class="display_section">
+	challenge pass(month_<span class="month"></span>) <br/>
+	<button class="random_generate">Random Generate</button>
+	<button class="save">save</button>
+	<ul class="display_list">
+		<li class="display_list_element">
+			Index: <span class="index">0</span><br/>
+			Point Count:<input class="pointcount" type="number" value="1" style="width:5em;"/><br/>
+			Reward Type:
+			<select class="rewardtype">
+				<option value="0">Coins</option>
+				<option value="1">Stars</option>
+				<option value="2">SmallNotes</option>
+				<option value="3">MediumNotes</option>
+				<option value="4">LargeNotes</option>
+				<option value="5">Gems</option>
+				<option value="6">Tokens</option>
+				<option value="7">UpgradeProtects</option>
+				<option value="8">UpgradeBoosts</option>
+				<option value="9">Songs</option>
+				<option value="10">Dances</option>
+				<option value="11">Titles</option>
+				<option value="12">Gears</option>
+				<option value="13">Material</option>
+			</select><br/>
+			Reward Count:<input class="rewardcount" type="number" value="1" style="width:5em;"/><br/>
+			<span class="rewardiddesc"></span>
+			Reward ID:<input class="rewardid" type="number" value="1" style="width:5em;"/><br/>
+			VIP Required:
+			<select class="viprequired">
+				<option value="0">false</option>
+				<option value="1">true</option>
+			</select><br/>
+		</li>
+	</ul>
+</div>

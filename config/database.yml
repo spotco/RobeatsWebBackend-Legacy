@@ -1,0 +1,61 @@
+development:
+  host: localhost
+  adapter: postgresql
+  database: robeats_db_prod
+  username: spotco
+  pool: 16
+  timeout: 1000
+  password: 
+  port: 5432
+  prepared_statements: false
+  advisory_locks: false
+  #postgres default port: 5432
+  #pgbouncer default port: 6432
+
+staging:
+  host: localhost
+  adapter: postgresql
+  database: robeats_db_prod
+  username: spotco
+  pool: 16
+  timeout: 50000
+  password: 
+  port: 5432
+  prepared_statements: false
+  advisory_locks: false
+  
+webaltprod:
+  host: 172.30.3.197
+  adapter: postgresql
+  database: robeats_db_prod
+  username: spotco
+  pool: 95
+  timeout: 5000
+  password: 
+  port: 5432
+  prepared_statements: false
+  advisory_locks: false
+  
+redisenv:
+  host: localhost
+  adapter: postgresql
+  database: robeats_db_prod
+  username: spotco
+  pool: 95
+  timeout: 50000
+  password: 
+  port: 5432
+  prepared_statements: false
+  advisory_locks: false
+
+production:
+  host: localhost
+  adapter: postgresql
+  database: robeats_db_prod
+  username: spotco
+  pool: 95
+  timeout: 50000
+  password: 
+  port: 5432
+  prepared_statements: false
+  advisory_locks: false

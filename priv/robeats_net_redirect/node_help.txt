@@ -1,0 +1,2 @@
+screen
+sudo node redirect.js

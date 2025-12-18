@@ -1,0 +1,202 @@
+<script src="js/SPRequest.js"></script>
+<style>
+.display_list {
+  height:500px;
+  width:750px;
+  overflow: scroll;
+  border: 1px solid black;
+  padding-left: 20px;
+}
+.display_list_element {
+  margin-bottom: 15px;
+}
+</style>
+
+<script>
+var _list_root
+var _list_proto
+
+var _preview_root
+var _preview_proto
+
+var _unmoderated_list = []
+
+$(function(){
+	_list_root = $("#list_root")
+	_list_proto = $("#list_root .display_list_element")
+	
+	//_list_proto.detach()
+	
+	_preview_root = $("#preview_root")
+	_preview_proto = $("#preview_root .preview_proto")
+	_preview_proto.detach()
+	
+	out("Loading...")
+	refresh_list(function() {
+		out("Loaded!")
+	})
+	
+	$("#select15").click(function(){
+		for (var i = 0; i < 15; i++) {
+			_unmoderated_list[i].approve(true)
+		}
+	})
+	$("#selectall").click(function(){
+		_unmoderated_list.forEach(function(itr){ itr.approve(true) })
+	})
+	
+	$("#batch_approve").click(function(){
+		
+		var moderate_list = []
+		_unmoderated_list.forEach(function(itr){
+			if (!itr._approved) return;
+			
+			var rtv = { webnpcid: itr._webnpcid }
+			if (itr._has_changes) {
+				rtv.replace_text = itr._message
+			}
+			moderate_list.push(rtv)
+		})
+		
+		console.log(moderate_list)
+		
+		SPRequest.post_json(
+			"/webnpc/batch_moderate_action",
+			{
+				pw: $("#pw").val(),
+				moderate_list: JSON.stringify(moderate_list)
+			},
+			function(success, response_text) {
+				if (success == true) {
+				  out("/webnpc/batch_moderate_action SUCCESS:"+response_text)
+					refresh_list()
+				} else {
+				  out("/webnpc/batch_moderate_action ERROR:"+response_text);
+				}
+			}
+		);
+	})
+})
+
+function refresh_list(on_finished) {
+	_list_root.empty()
+	
+	SPRequest.get_json("/webnpc/get_unmoderated", function(success, text, json) {
+		_unmoderated_list.length = 0;
+		
+		json.forEach(function(itr_data){			
+			var itr_element = _list_proto.clone()
+			var webnpcid = itr_data.WebNPCID
+			
+			var unmoderated_list_element
+			unmoderated_list_element = {
+				_webnpcid: webnpcid,
+				_approved: false,
+				_has_changes: false,
+				_message: itr_data.FilteredMessage,
+				approve: function(val) {
+					if (typeof val === "undefined") {
+						val = !unmoderated_list_element._approved
+					}
+					unmoderated_list_element._approved = val
+					itr_element.find(".approved").prop("checked", unmoderated_list_element._approved)
+					refresh_stats()
+				}
+			}
+			unmoderated_list_element.approve(false)
+			
+			_unmoderated_list.push(unmoderated_list_element)
+			
+			var unfiltered_text = itr_data.UnfilteredMessage
+			var filtered_text = itr_data.FilteredMessage
+			
+			if (unfiltered_text == filtered_text) {
+				itr_element.find(".unfiltered").detach()
+			} else {
+				itr_element.find(".unfiltered").text(unfiltered_text)
+			}
+			itr_element.find(".filtered").text(filtered_text)
+			itr_element.find(".id").text(itr_data.WebNPCID)
+			itr_element.find(".name").text(itr_data.Name)
+			itr_element.find(".tier").text(itr_data.Tier)
+			itr_element.find(".date").text(itr_data.Date)
+			itr_element.find(".approved").change(function(){
+				unmoderated_list_element.approve()
+			})
+			itr_element.find(".filtered").on('change keyup paste', function() {
+				var current_text = itr_element.find(".filtered").val()
+				if (current_text == filtered_text) {
+					itr_element.find(".has_changes").text("")
+					unmoderated_list_element._has_changes = false
+				} else {
+					itr_element.find(".has_changes").text("(has changes)")
+					unmoderated_list_element._has_changes = true
+				}
+				unmoderated_list_element._message = current_text
+				unmoderated_list_element.approve(true)
+			})
+						
+			_list_root.append(itr_element)
+		})
+		
+		refresh_stats()
+		refresh_preview()
+		if (on_finished) on_finished()
+	})
+}
+
+function out(val) {
+	$("#display_out").text(val)
+}
+
+function refresh_preview() {
+	_preview_root.empty()
+	SPRequest.get_json("/webnpc/get", function(success, text, json) {
+		json.forEach(function(itr_data){
+			var itr_element = _preview_proto.clone()
+			itr_element.find(".id").text(itr_data.WebNPCID)
+			itr_element.find(".name").text(itr_data.Name)
+			itr_element.find(".tier").text(itr_data.Tier)
+			itr_element.find(".message").text(itr_data.Message)
+			_preview_root.append(itr_element)
+		})
+	})
+}
+
+function refresh_stats() {
+	$("#approved_count").text(_unmoderated_list.reduce(function(acc, cur){
+		if (cur._approved) {
+			return acc+1
+		}
+		return acc
+	}, 0))
+	$("#total_count").text(_unmoderated_list.length)
+}
+
+</script>
+
+<pre id="display_out" style="height:100px;overflow:scroll;"></pre>
+<input type="password" id="pw" style="margin-top:20px;" placeholder="pw" />
+<button id="select15">Select 15</button>
+<button id="selectall">Select All</button>
+<br/>
+<button id="batch_approve">Batch Approve</button>
+<br/>
+<br/>
+Approved(<span id="approved_count"></span>) Total(<span id="total_count"></span>)
+<ul class="display_list" id="list_root">
+	<li class="display_list_element">
+		[<span class="id">0</span>]<span class="name">Name</span>(Tier:<span class="tier"></span>) Date:<span class="date"></span>
+		<label><input class="approved" type="checkbox">Approve</label>
+		<span class="has_changes"></span>
+		<br/>
+		<textarea class="unfiltered" style="width:725px;height:40px;background-color:lightgray;" readonly></textarea><br/>
+		<textarea class="filtered" style="width:725px;height:40px;"></textarea><br/>
+	</li>
+</ul>
+
+<ul id="preview_root">
+	<li class="preview_proto">
+		[<span class="id">0</span>]<span class="name">Name</span>(Tier:<span class="tier"></span>): <span class="message">Message</span>
+	</li>
+</ul>

@@ -1,0 +1,1 @@
+Player.where(:rbxname => "faronthecool").each { |player| player.web_npcs.each { |webnpc| webnpc.blocked = true; webnpc.save() } }

@@ -1,0 +1,132 @@
+
+<script>
+
+function post(url,obj,failure,success) {
+	$.ajax({
+		type: "POST",
+		url: url,
+		data: JSON.stringify(obj),
+		dataType: 'json',
+		contentType: 'application/json',
+		complete: function(data) {
+			var responseTextJson = {}
+			try {
+				responseTextJson = JSON.parse(data.responseText)
+			} catch(e){}
+			if (data.status == 200) {
+				success(data.responseText, responseTextJson)
+			} else {
+				failure(data.responseText, responseTextJson)
+			}
+		}
+	});
+}
+
+var _day_id = 0
+$(function(){
+	$.get("/day").done(function(response) {
+    $("#time").text(response.Time);
+    $("#currentdayid").text(response.Day);
+		_day_id = response.Day
+
+		$("#submit").click(function() {
+			var input_json = {}
+			try {
+				input_json = $("#inputsection").val()
+				JSON.parse(input_json)
+			} catch (e) {
+				console.error("INVALID JSON",e)
+				return;
+			}
+
+			post("/shop/create_sales", { pw: $("#password").val(), json: input_json  }, function(response_text) {
+				console.error("/shop/create_sales ERROR:",response_text);
+			}, function(response_text) {
+				console.log("/shop/create_sales SUCCESS:",response_text)
+			});
+		}); // -- end #submit.click
+
+
+		$("#gearsubmit").click(function(){
+			var input_json = {}
+			try {
+				input_json = $("#gearinputsection").val()
+				JSON.parse(input_json)
+			} catch (e) {
+				console.error("INVALID JSON",e)
+				return;
+			}
+
+			post("/shop/create_gear_sales", { pw: $("#password").val(), json: input_json  }, function(response_text) {
+				console.error("/shop/create_gear_sales ERROR:",response_text);
+			}, function(response_text) {
+				console.log("/shop/create_gear_sales SUCCESS:",response_text)
+				$("#gearinputsection").val("/shop/create_gear_sales SUCCESS")
+			});
+		})
+
+
+	}); // -- end /day init
+})
+
+
+</script>
+
+<div>
+Today: <span id="time">0/0/0</span><br/>
+Todayid: <span id="currentdayid">0</span>
+<div>
+<br/>
+
+<input type="text" id="password" /><br/>
+<hr/>
+<textarea id="inputsection" style="width:750px;height:250px;">
+[
+	{
+		"SaleDay": 1,
+		"AvailableItems": [
+			{
+				"SaleId": 1,
+				"SongKey": 1,
+				"SaleDescription": "Test sale 1 (20 Coins)",
+				"PriceType": 0,
+				"PriceValue": 20
+			},
+			{
+				"SaleId": 3,
+				"SongKey": 4,
+				"SaleDescription": "Test sale 1 (20 Stars)",
+				"PriceType": 1,
+				"PriceValue": 20
+			}
+		]
+	}
+]
+</textarea>
+<br/>
+<button id="submit" class="btn btn-success">SUBMIT (song_sales)</button>
+<br/>
+<br/>
+<textarea id="gearinputsection" style="width:750px;height:250px;">
+[
+	{
+		"SaleDay": 1,
+		"AvailableItems": [
+			{
+				"SaleId": 1,
+				"EquipmentID": 1,
+				"PriceType": 0,
+				"PriceValue": 20
+			},
+			{
+				"SaleId": 2,
+				"EquipmentID": 1,
+				"PriceType": 1,
+				"PriceValue": 20
+			}
+		]
+	}
+]
+</textarea>
+<br/>
+<button id="gearsubmit" class="btn btn-success">SUBMIT (gear_sales)</button>
